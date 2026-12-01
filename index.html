@@ -353,6 +353,49 @@ footer {
     </div>
 </section>
 
+<section id="incidentDiary">
+    <h2>Noise Incident Diary</h2>
+    <p>Record noise disturbances for your personal reference.</p>
+
+    <div class="form-group">
+        <label for="incidentDate">Date and time</label>
+        <input type="datetime-local" id="incidentDate">
+    </div>
+
+    <div class="form-group">
+        <label for="incidentSource">Noise source</label>
+        <select id="incidentSource">
+            <option value="">Select source</option>
+            <option>Traffic</option>
+            <option>Construction</option>
+            <option>Neighbours</option>
+            <option>Music</option>
+            <option>Industrial activity</option>
+            <option>Animals</option>
+            <option>Other</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label for="incidentDuration">Approximate duration</label>
+        <input type="text" id="incidentDuration"
+               placeholder="e.g. 30 minutes">
+    </div>
+
+    <div class="form-group">
+        <label for="incidentNotes">Description / notes</label>
+        <textarea id="incidentNotes"
+                  placeholder="Describe the noise disturbance..."></textarea>
+    </div>
+
+    <button type="button" id="saveIncidentBtn">
+        Save incident
+    </button>
+
+    <h3>Saved incidents</h3>
+    <div id="incidentList"></div>
+</section>
+
 <section class="info-grid">
     <div class="info">
         <h3>Live monitoring</h3>
@@ -1098,6 +1141,91 @@ function exportCSV() {
     URL.revokeObjectURL(url);
 }
 
+const incidentKey = "noicetrace_incidents";
+
+function loadIncidents() {
+    try {
+        const data = JSON.parse(localStorage.getItem(incidentKey) || "[]");
+        return Array.isArray(data) ? data : [];
+    } catch {
+        return [];
+    }
+}
+
+function renderIncidents() {
+    const incidents = loadIncidents();
+    const list = $("incidentList");
+
+    list.innerHTML = "";
+
+    if (incidents.length === 0) {
+        list.textContent = "No incidents recorded yet.";
+        return;
+    }
+
+    incidents.forEach((incident, index) => {
+        const card = document.createElement("div");
+        card.style.padding = "12px";
+        card.style.margin = "10px 0";
+        card.style.border = "1px solid #ddd";
+        card.style.borderRadius = "8px";
+
+        const heading = document.createElement("strong");
+        heading.textContent = incident.source + " — " + incident.date;
+
+        const duration = document.createElement("p");
+        duration.textContent = "Duration: " + incident.duration;
+
+        const notes = document.createElement("p");
+        notes.textContent = incident.notes || "No additional notes.";
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.textContent = "Delete";
+        deleteBtn.className = "danger";
+        deleteBtn.addEventListener("click", () => {
+            const updated = loadIncidents();
+            updated.splice(index, 1);
+            localStorage.setItem(incidentKey, JSON.stringify(updated));
+            renderIncidents();
+        });
+
+        card.append(heading, duration, notes, deleteBtn);
+        list.appendChild(card);
+    });
+}
+
+function saveIncident() {
+    const date = $("incidentDate").value;
+    const source = $("incidentSource").value;
+    const duration = $("incidentDuration").value.trim();
+    const notes = $("incidentNotes").value.trim();
+
+    if (!date || !source || !duration) {
+        alert("Please enter the date, noise source and duration.");
+        return;
+    }
+
+    const incidents = loadIncidents();
+
+    incidents.unshift({
+        date,
+        source,
+        duration,
+        notes
+    });
+
+    localStorage.setItem(incidentKey, JSON.stringify(incidents));
+
+    $("incidentSource").value = "";
+    $("incidentDuration").value = "";
+    $("incidentNotes").value = "";
+
+    renderIncidents();
+    alert("Noise incident saved successfully.");
+}
+
+$("saveIncidentBtn").addEventListener("click", saveIncident);
+
 $("startBtn").addEventListener("click", startMeasurement);
 $("advancedStartBtn").addEventListener("click", startMeasurement);
 
@@ -1116,6 +1244,7 @@ $("clearHistoryBtn").addEventListener("click", () => {
 
     localStorage.removeItem(historyKey);
     renderHistory();
+    renderIncidents();
 });
 
 $("threshold").addEventListener("change", () => {
