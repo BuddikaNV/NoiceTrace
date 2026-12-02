@@ -393,6 +393,7 @@ footer {
     </button>
 
     <h3>Saved incidents</h3>
+    <p id="incidentCount">Total incidents: 0</p>
     <div id="incidentList"></div>
     <button type="button" class="secondary" id="exportIncidentsBtn">
     Export incidents CSV
@@ -1160,6 +1161,7 @@ function loadIncidents() {
 
 function renderIncidents() {
     const incidents = loadIncidents();
+    $("incidentCount").textContent = "Total incidents: " + incidents.length;
     const list = $("incidentList");
 
     list.innerHTML = "";
