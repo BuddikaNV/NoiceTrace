@@ -394,7 +394,32 @@ footer {
 
     <h3>Saved incidents</h3>
     <p id="incidentCount">Total incidents: 0</p>
-    <div id="incidentList"></div>
+
+<div class="form-group">
+    <label for="incidentSearch">Search incidents</label>
+    <input type="text" id="incidentSearch"
+           placeholder="Search descriptions or dates...">
+</div>
+
+<div class="form-group">
+    <label for="incidentFilter">Filter by noise source</label>
+    <select id="incidentFilter">
+        <option value="">All sources</option>
+        <option value="Traffic">Traffic</option>
+        <option value="Construction">Construction</option>
+        <option value="Neighbours">Neighbours</option>
+        <option value="Music">Music</option>
+        <option value="Industrial activity">Industrial activity</option>
+        <option value="Animals">Animals</option>
+        <option value="Other">Other</option>
+    </select>
+</div>
+
+<button type="button" class="secondary" id="clearIncidentFilters">
+    Clear search and filters
+</button>
+
+<div id="incidentList"></div>
     <button type="button" class="secondary" id="exportIncidentsBtn">
     Export incidents CSV
     </button>
@@ -1159,11 +1184,12 @@ function loadIncidents() {
     }
 }
 
+
 function renderIncidents() {
     const incidents = loadIncidents();
     $("incidentCount").textContent = "Total incidents: " + incidents.length;
-    const list = $("incidentList");
 
+    const list = $("incidentList");
     list.innerHTML = "";
 
     if (incidents.length === 0) {
@@ -1171,7 +1197,31 @@ function renderIncidents() {
         return;
     }
 
-    incidents.forEach((incident, index) => {
+    const searchText = $("incidentSearch").value.toLowerCase().trim();
+    const sourceFilter = $("incidentFilter").value;
+
+    const filteredIncidents = incidents
+        .map((incident, originalIndex) => ({ incident, originalIndex }))
+        .filter(({ incident }) => {
+            const searchableText = [
+                incident.date,
+                incident.source,
+                incident.duration,
+                incident.notes
+            ].join(" ").toLowerCase();
+
+            const matchesSearch = searchableText.includes(searchText);
+            const matchesSource = !sourceFilter || incident.source === sourceFilter;
+
+            return matchesSearch && matchesSource;
+        });
+
+    if (filteredIncidents.length === 0) {
+        list.textContent = "No matching incidents found.";
+        return;
+    }
+
+    filteredIncidents.forEach(({ incident, originalIndex }) => {
         const card = document.createElement("div");
         card.style.padding = "12px";
         card.style.margin = "10px 0";
@@ -1190,9 +1240,10 @@ function renderIncidents() {
         const deleteBtn = document.createElement("button");
         deleteBtn.textContent = "Delete";
         deleteBtn.className = "danger";
+
         deleteBtn.addEventListener("click", () => {
             const updated = loadIncidents();
-            updated.splice(index, 1);
+            updated.splice(originalIndex, 1);
             localStorage.setItem(incidentKey, JSON.stringify(updated));
             renderIncidents();
         });
@@ -1201,6 +1252,7 @@ function renderIncidents() {
         list.appendChild(card);
     });
 }
+
 
 function saveIncident() {
     const date = $("incidentDate").value;
@@ -1365,6 +1417,13 @@ function exportIncidentsPDF() {
     reportWindow.document.close();
 }
 $("saveIncidentBtn").addEventListener("click", saveIncident);
+$("incidentSearch").addEventListener("input", renderIncidents);
+$("incidentFilter").addEventListener("change", renderIncidents);
+$("clearIncidentFilters").addEventListener("click", () => {
+    $("incidentSearch").value = "";
+    $("incidentFilter").value = "";
+    renderIncidents();
+});
 $("exportIncidentsBtn").addEventListener("click", exportIncidentsCSV);
 $("exportIncidentsPDFBtn").addEventListener("click", exportIncidentsPDF);
 $("startBtn").addEventListener("click", startMeasurement);
