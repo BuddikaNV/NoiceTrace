@@ -415,6 +415,14 @@ footer {
     </select>
 </div>
 
+<div class="form-group">
+    <label for="incidentSort">Sort incidents</label>
+    <select id="incidentSort">
+        <option value="newest">Newest first</option>
+        <option value="oldest">Oldest first</option>
+    </select>
+</div>
+    
 <button type="button" class="secondary" id="clearIncidentFilters">
     Clear search and filters
 </button>
@@ -1199,6 +1207,7 @@ function renderIncidents() {
 
     const searchText = $("incidentSearch").value.toLowerCase().trim();
     const sourceFilter = $("incidentFilter").value;
+    const sortOrder = $("incidentSort").value;
 
     const filteredIncidents = incidents
         .map((incident, originalIndex) => ({ incident, originalIndex }))
@@ -1220,7 +1229,15 @@ function renderIncidents() {
         list.textContent = "No matching incidents found.";
         return;
     }
+        filteredIncidents.sort((a, b) => {
+        const dateA = new Date(a.incident.date);
+        const dateB = new Date(b.incident.date);
 
+        return sortOrder === "oldest"
+        ? dateA - dateB
+        : dateB - dateA;
+        });
+    
     filteredIncidents.forEach(({ incident, originalIndex }) => {
         const card = document.createElement("div");
         card.style.padding = "12px";
@@ -1419,6 +1436,7 @@ function exportIncidentsPDF() {
 $("saveIncidentBtn").addEventListener("click", saveIncident);
 $("incidentSearch").addEventListener("input", renderIncidents);
 $("incidentFilter").addEventListener("change", renderIncidents);
+$("incidentSort").addEventListener("change", renderIncidents);
 $("clearIncidentFilters").addEventListener("click", () => {
     $("incidentSearch").value = "";
     $("incidentFilter").value = "";
