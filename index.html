@@ -1364,7 +1364,7 @@ function exportIncidentsPDF() {
     reportWindow.document.write(report);
     reportWindow.document.close();
 }
-
+$("saveIncidentBtn").addEventListener("click", saveIncident);
 $("exportIncidentsBtn").addEventListener("click", exportIncidentsCSV);
 $("exportIncidentsPDFBtn").addEventListener("click", exportIncidentsPDF);
 $("startBtn").addEventListener("click", startMeasurement);
